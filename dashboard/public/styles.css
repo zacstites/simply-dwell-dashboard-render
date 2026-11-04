@@ -164,6 +164,13 @@ button,
 }
 
 .metrics .attention strong {
+  color: var(--danger);
+}
+
+.reply-overview-panel { padding: 18px; }
+.reply-overview-panel .panel-head { padding: 0 0 16px; }
+.reply-overview-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 0; }
+.reply-overview-metrics article { box-shadow: none; }
 .reply-panel { margin-bottom: 16px; }
 .reply-chart { display: flex; align-items: center; gap: 32px; padding: 18px; }
 .reply-ring { display: grid; place-content: center; width: 154px; height: 154px; flex: 0 0 154px; border-radius: 50%; text-align: center; background: conic-gradient(var(--brand-2) var(--reply-percent), var(--brand-3) 0); position: relative; }
@@ -178,9 +185,6 @@ button,
 .reply-dot { width: 10px; height: 10px; border-radius: 50%; }
 .reply-dot.replied { background: var(--brand-2); }
 .reply-dot.no-reply { background: var(--brand-3); }
-
-  color: var(--danger);
-}
 
 .view {
   display: none;

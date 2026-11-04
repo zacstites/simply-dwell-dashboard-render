@@ -527,6 +527,7 @@ function buildAgentDrilldown(
 function buildOverview() {
   const loaded = loadAllData();
   const { agents, properties, interactions, mlsBacklog } = loaded;
+  const emailTelemetry = buildEmailOperations();
   const runState = readRunStateHealth();
   const exceptions = buildExceptions(loaded);
 
@@ -609,6 +610,10 @@ function buildOverview() {
       needsReviewAgents,
       missingAgentCount,
       missingContactCount,
+      replyRate: emailTelemetry.metrics.replyRate,
+      confirmedReplies: emailTelemetry.metrics.confirmedReplies,
+      excludedReplies: emailTelemetry.metrics.excludedReplies || 0,
+      sentEmailCount: emailTelemetry.metrics.sent,
     },
     distributions: {
       propertyOutreach: countBy(properties.records, "outreach_status").slice(0, 8),

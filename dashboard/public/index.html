@@ -45,9 +45,9 @@
           <small id="reviewDetail">Internal activity log</small>
         </article>
         <article>
-          <span>Backlog Properties Contacted</span>
-          <strong id="backlogCount">-</strong>
-          <small id="backlogDetail">Vacant listing queue</small>
+          <span>Reply Rate</span>
+          <strong id="replyRate">-</strong>
+          <small id="replyRateDetail">Positive replies after delivery</small>
         </article>
       </section>
 
@@ -62,40 +62,13 @@
           <div id="validationRows" class="status-grid"></div>
         </section>
 
-        <section class="grid">
-          <article class="panel">
-            <div class="panel-head">
-              <h2>Batch Status</h2>
-              <span>Pending vs email sent</span>
-            </div>
-            <div id="overviewBatchPie" class="pie-panel"></div>
-          </article>
-
-          <article class="panel">
-            <div class="panel-head">
-              <h2>Market Coverage</h2>
-              <span>MLS backlog by city</span>
-            </div>
-            <div id="marketCoverageBars" class="bars"></div>
-          </article>
-        </section>
-
-        <section class="grid">
-          <article class="panel">
-            <div class="panel-head">
-              <h2>Listing Age</h2>
-              <span>Days on market bands</span>
-            </div>
-            <div id="listingAgeBars" class="bars"></div>
-          </article>
-
-          <article class="panel">
-            <div class="panel-head">
-              <h2>Email Review Activity</h2>
-              <span>Internal review volume by day</span>
-            </div>
-            <div id="emailActivityBars" class="bars"></div>
-          </article>
+        <section class="panel reply-overview-panel">
+          <div class="panel-head"><div><h2>Reply Performance</h2><span>Substantive replies only; opt-outs and explicit declines are excluded</span></div></div>
+          <section class="metrics reply-overview-metrics">
+            <article><span>Reply Rate</span><strong id="overviewReplyRate">-</strong><small>Positive replies ÷ recorded deliveries</small></article>
+            <article><span>Positive Replies</span><strong id="overviewPositiveReplies">-</strong><small>Recorded substantive responses</small></article>
+            <article><span>Recorded Deliveries</span><strong id="overviewSentEmails">-</strong><small>Reply-rate denominator</small></article>
+          </section>
         </section>
       </section>
 

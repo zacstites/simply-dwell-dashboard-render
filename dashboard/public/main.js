@@ -234,17 +234,18 @@ function renderOverview() {
   setMetric("agentCount", metrics.agentCount);
   setMetric("propertyCount", metrics.propertyCount);
   setMetric("interactionCount", metrics.interactionCount);
-  setMetric("backlogCount", metrics.backlogCount);
+  const replyRate = metrics.replyRate === null ? "—" : `${(metrics.replyRate * 100).toFixed(1)}%`;
+  setMetric("replyRate", replyRate);
+  setMetric("overviewReplyRate", replyRate);
+  setMetric("overviewPositiveReplies", metrics.confirmedReplies);
+  setMetric("overviewSentEmails", metrics.sentEmailCount);
   $("agentDetail").textContent = (overview.source.mode === "production-only" ? "Recipients of verified production emails" : `${numberFormat.format(metrics.needsReviewAgents)} need review`);
   $("reviewDetail").textContent = (overview.source.mode === "production-only" ? "Verified direct-to-Realtor sends" : `${numberFormat.format(metrics.internalReviewCount)} sent/internal review records`);
-  $("backlogDetail").textContent =
-    (overview.source.mode === "production-only" ? "Properties contacted by the backlog worker" : `${numberFormat.format(metrics.backlogNotStartedCount)} not started, ${numberFormat.format(metrics.backlogReadyCount)} ready`);
+  $("replyRateDetail").textContent = metrics.replyRate === null
+    ? "Rate unavailable: no recorded reply evidence"
+    : `${numberFormat.format(metrics.confirmedReplies)} positive replies from ${numberFormat.format(metrics.sentEmailCount)} deliveries`;
   $("updatedAt").textContent = `Updated ${formatDate(overview.generatedAt)}`;
 
-  renderPie("overviewBatchPie", overview.distributions.backlogCustomerBatchStatus);
-  renderBars("marketCoverageBars", overview.distributions.backlogCityCoverage);
-  renderBars("listingAgeBars", overview.distributions.backlogAgeBuckets);
-  renderBars("emailActivityBars", overview.distributions.emailReviewActivity);
   renderBars("backlogProcessingBars", overview.distributions.backlogProcessingStatus);
   renderPie("backlogBatchBars", overview.distributions.backlogCustomerBatchStatus);
   renderValidationStatus();
