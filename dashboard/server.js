@@ -7,7 +7,14 @@ const path = require("node:path");
 const crypto = require("node:crypto");
 const { spawn } = require("node:child_process");
 const Busboy = require("busboy");
-const ffmpegPath = require("ffmpeg-static");
+// Audio/video pre-stage intake is supplemental to dashboard reporting. Keep a
+// transient binary-download failure from preventing the core dashboard build.
+let ffmpegPath = null;
+try {
+  ffmpegPath = require("ffmpeg-static");
+} catch (error) {
+  if (error.code !== "MODULE_NOT_FOUND") throw error;
+}
 const OpenAI = require("openai");
 const { parse } = require("csv-parse/sync");
 const { annotateProperties } = require("./lead-sources");
