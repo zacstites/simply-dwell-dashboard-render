@@ -1113,6 +1113,7 @@ async function route(req, res) {
       const result = await require('./snapshot-store').handleUpload(req, snapshotStore, process.env.SNAPSHOT_PUBLISH_TOKEN || '');
       sendJson(res, 200, result);
     } catch (error) {
+      if (!req.complete || error.statusCode === 413) { res.setHeader('connection', 'close'); req.resume(); }
       sendJson(res, error.statusCode || 500, {error: error.statusCode ? error.message : 'Snapshot persistence failed.'});
     }
     return;
@@ -1137,10 +1138,13 @@ async function route(req, res) {
   try {
     if (url.pathname === "/api/snapshot-hashes") {
       const files = [...Object.values(DATASETS).map(d=>d.file), 'email-production.json'];
+      if (url.searchParams.get('includeRunState') === 'true' && fs.existsSync(RUN_STATE_DIR)) {
+        files.push(...fs.readdirSync(RUN_STATE_DIR, {withFileTypes:true}).filter(e=>e.isFile() && e.name.endsWith('.json')).map(e=>'run-state/'+e.name));
+      }
       const hashes = Object.fromEntries(files.map(name=>{
         const data=fs.readFileSync(path.join(DATA_DIR,name));
         return [name,{sha256:crypto.createHash('sha256').update(data).digest('hex'),
-          rows:name.endsWith('.json') ? JSON.parse(data).events.length : parse(data,{columns:true,skip_empty_lines:true,relax_quotes:true,relax_column_count:true}).length}];
+          rows:name.startsWith('run-state/') ? 1 : name.endsWith('.json') ? JSON.parse(data).events.length : parse(data,{columns:true,skip_empty_lines:true,relax_quotes:true,relax_column_count:true}).length}];
       }));
       sendJson(res,200,{files:hashes});
     } else if (url.pathname === "/api/downloads/email-production.json") {

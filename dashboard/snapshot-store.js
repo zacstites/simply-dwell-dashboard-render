@@ -142,9 +142,9 @@ async function handleUpload(req, store, token) {
   if (Number(req.headers['content-length']) > MAX_BODY_BYTES) fail('Request too large',413);
   const chunks=[];
   let size=0;
-  for await (const chunk of req) {
+  for await (const chunk of req.iterator({destroyOnReturn:false})) {
     size+=chunk.length;
-    if (size>MAX_BODY_BYTES) fail('Request too large',413);
+    if (size>MAX_BODY_BYTES) { req.resume(); fail('Request too large',413); }
     chunks.push(chunk);
   }
   let payload;

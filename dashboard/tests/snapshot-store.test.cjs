@@ -58,10 +58,16 @@ test('HTTP publication: authorization, exact bytes, invalid requests preserve cu
   for(const bad of invalid) {assert.equal((await request(bad)).status,400);assert.equal(fs.readlinkSync(path.join(dir,'store','current')),original);}
   assert.equal((await request(first.payload,bearer,{headers:{'content-type':'text/plain'}})).status,415);
   // Exercise actual byte limit, not just Content-Length preflight (fetch streams chunked).
+  t.diagnostic('before oversized HTTP request');
   const tooLarge=await fetch(server.address+'/api/admin/snapshot',{method:'POST',headers:{authorization:bearer,'content-type':'application/json'},duplex:'half',body:(async function*(){for(let i=0;i<65;i++)yield Buffer.alloc(1024*1024,32);})()});
   assert.equal(tooLarge.status,413);assert.equal(fs.readlinkSync(path.join(dir,'store','current')),original);
+  t.diagnostic('oversized request rejected');
   const hashes=await (await fetch(server.address+'/api/snapshot-hashes',{headers:{authorization:basic}})).json();
+  const allHashes=await (await fetch(server.address+'/api/snapshot-hashes?includeRunState=true',{headers:{authorization:basic}})).json();
+  assert.equal(Object.keys(allHashes.files).length,6);
+  for(const [name,digest] of Object.entries(first.payload.expected)) assert.equal(allHashes.files[name].sha256,digest);
   assert.equal(Object.keys(hashes.files).length,5);assert.equal(hashes.files['agents.csv'].sha256,first.payload.expected['agents.csv']);
+  t.diagnostic('before restart');
   await server.stop();server=null;server=await start(dir);
   assert.equal(fs.readlinkSync(path.join(dir,'store','current')),original);
   assert.deepEqual(await (await fetch(server.address+'/api/downloads/email-production.json',{headers:{authorization:basic}})).text(),first.raw['email-production.json'].toString());
