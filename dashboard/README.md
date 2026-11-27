@@ -159,3 +159,39 @@ Production `byBot` counts cover all verified, deduplicated message IDs and sum t
 After the production cutoff, Overview, agents, properties, interactions, MLS Backlog reporting, drilldowns, repository and CSV/Excel downloads derive exclusively from verified events in email-production.json. Historical source CSVs and worker queues remain private and unchanged. Backlog reporting shows only properties contacted by the backlog source, not its internal research queue. Missing production evidence yields empty views with unavailable validation, never historical fallback. Properties and agents deduplicate by address/recipient; interactions deduplicate by verified message ID. Unavailable enrichment is blank, not borrowed from historical test rows.
 The authenticated /api/snapshot-hashes returns backing snapshot hashes and row counts for the existing publisher, without exposing historical rows in customer downloads. The deployed publisher must verify this manifest rather than expecting the projected CSV exports to equal raw snapshots. Pre-stage and campaign execution/storage remain unchanged.
 Checks: node --test tests/*.test.cjs; python3 tests/email-cutover-http.py; python3 tests/customer-production-http.py.
+
+## Durable private snapshot publication
+
+Optional configuration (provision separately; no secret values belong in Git):
+
+- `SNAPSHOT_STORAGE_DIR=/var/data/dashboard-snapshots` uses the **existing** persistent disk.
+- `SNAPSHOT_PUBLISH_TOKEN` is a separate, strong, random Bearer secret, not the dashboard password or campaign worker token.
+
+With storage configured, all dataset reads use `SNAPSHOT_STORAGE_DIR/current` and run-state reads use `current/run-state`. The previous `DATA_DIR` (or default `private-data`) and `RUN_STATE_DIR` are **bootstrap sources only**. Pre-stage and campaign storage remain independent and unchanged. With storage unset the original read paths continue unchanged and uploads return 503 after authentication. A missing/empty publisher token always denies uploads, even in development or when Basic dashboard auth is disabled.
+
+`POST /api/admin/snapshot` requires `Authorization: Bearer <SNAPSHOT_PUBLISH_TOKEN>` and `Content-Type: application/json`. Dashboard Basic credentials cannot publish. This exact endpoint is handled before dashboard Basic auth; all existing read, campaign and pre-stage auth stays intact. Request contract:
+
+```json
+{
+  "files": {"agents.csv": "<canonical base64 of complete file bytes>", "...": "..."},
+  "expected": {"agents.csv": "<lowercase SHA-256 hex of those bytes>", "...": "..."}
+}
+```
+
+Every request must contain **all five** required files: `agents.csv`, `properties.csv`, `interactions.csv`, `mls-backlog.csv`, `email-production.json`. Optional files are only `run-state/<basename>.json`, where basename starts with an ASCII letter/digit, then contains up to 199 letters/digits/dots/underscores/hyphens before `.json`. Nested directories, traversal, absolute paths and unrelated files are rejected. The expected hash keys must match all uploaded keys exactly, including run-state. The whole JSON request (base64 included) is limited to **64 MiB** and 10,000 files. No compression is accepted. JSON must be valid UTF-8 objects; production JSON requires an `events` array. CSVs require the dashboard's full required headers, unique/nonempty column names and parseable records using its existing permissive historical CSV rules.
+
+Publication is a **complete replacement**, not a merge: omitted run-state files disappear from the active snapshot. No rows are filtered, deduplicated, reserialized or truncated: every decoded byte, including BOMs, quoting, multiline CSV fields and line endings, is preserved. The old local sync script's historical filtering is **not** applied by this endpoint.
+
+The server validates all bytes and hashes before writing; creates mode-0700 generation/run-state directories and mode-0600 files; fsyncs and reads back the files; atomically renames a temporary `current` symlink; fsyncs the storage directory; and verifies through the live symlink before responding:
+
+```json
+{"status":"verified_live","files":{"agents.csv":{"sha256":"<hex>","rows":123},"email-production.json":{"sha256":"<hex>","rows":45},"run-state/hourly.current.json":{"sha256":"<hex>","rows":1}}}
+```
+
+The actual response includes every uploaded file. CSV `rows` excludes the header, production JSON `rows` counts events, and each auxiliary JSON counts as one object. Existing Basic-authenticated `GET /api/snapshot-hashes` continues reporting exactly the five main files. A metadata-only payload cannot succeed. Invalid/malformed/oversized requests and pre-activation disk failures leave the previous snapshot intact. A failure after atomic activation can return an error despite activating the new snapshot: reconcile using authenticated hashes before retrying (same bytes are safe to resend).
+
+On restart, an existing `current` link wins over bootstrap sources. A malformed/broken current link or invalid current required file fails startup instead of silently reverting. Only when no current link exists and **all five** bootstrap files exist does startup validate and copy them and allowed run-state JSON into a generation. Invalid complete bootstrap data fails startup with a filename-only error. If bootstrap is incomplete, startup leaves the store uninitialized so the first authenticated full upload can initialize it; data endpoints may report missing data until then. No empty generation or fallback is claimed as success.
+
+The current plus two previous generations are retained; older UUID generation directories are removed best-effort only after successful verification. Cleanup errors do not undo publication and are retried on the next upload. An interrupted process can leave an unreferenced generation (removed by later retention cleanup) or temporary `.current-*` link; neither becomes active. Monitor disk usage; no external backup is implied. Run one Node writer process per storage directory (the existing service model); synchronous activation/verification prevents uploads interleaving in that process. Do not point other writers at this directory.
+
+Validation: `npm ci`, `npm run check`, `npm run test:snapshots`. HTTP tests use synthetic temporary data only, cover separate auth, full-byte/hash/row verification, malformed input/path/digest rejection with current preservation, chunked body limits, restart persistence, bootstrap and retention. A large synthetic snapshot and injected disk-full test cover actual persistence. If your environment forces an HTTP proxy for Node, set `NO_PROXY=127.0.0.1,localhost` for local HTTP tests.

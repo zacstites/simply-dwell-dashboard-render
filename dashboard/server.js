@@ -23,12 +23,12 @@ const { policy: emailProductionPolicy, buildProductionTelemetry } = require("./e
 
 const PORT = Number(process.env.PORT || 3000);
 const PUBLIC_DIR = path.join(__dirname, "public");
-const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(__dirname, "private-data"));
-const RUN_STATE_DIR = path.resolve(
+const SOURCE_DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(__dirname, "private-data"));
+const SOURCE_RUN_STATE_DIR = path.resolve(
   process.env.RUN_STATE_DIR || path.join(__dirname, "private-data", "run-state"),
 );
 const PRESTAGE_STORAGE_DIR = path.resolve(
-  process.env.PRESTAGE_STORAGE_DIR || path.join(DATA_DIR, "prestage-intakes"),
+  process.env.PRESTAGE_STORAGE_DIR || path.join(SOURCE_DATA_DIR, "prestage-intakes"),
 );
 const PRESTAGE_UPLOAD_DIR = path.resolve(process.env.PRESTAGE_UPLOAD_DIR || path.join(PRESTAGE_STORAGE_DIR, "uploads"));
 const PRESTAGE_JOB_DIR = path.resolve(process.env.PRESTAGE_JOB_DIR || path.join(PRESTAGE_STORAGE_DIR, "jobs"));
@@ -40,85 +40,16 @@ const DASHBOARD_PASSWORD = process.env.DASHBOARD_PASSWORD || "";
 const ALLOWED_PRESTAGE_MIME_PREFIXES = ["audio/", "video/"];
 const ALLOWED_PRESTAGE_MIME_TYPES = new Set(["application/octet-stream"]);
 
-const DATASETS = {
-  agents: {
-    label: "Agents",
-    slug: "agents",
-    file: "agents.csv",
-    idField: "agent_id",
-    requiredHeaders: [
-      "agent_id",
-      "agent_name",
-      "brokerage",
-      "email",
-      "phone",
-      "market_city",
-      "review_status",
-      "outreach_status",
-      "data_confidence",
-    ],
-    sensitiveFields: ["email", "phone"],
-  },
-  properties: {
-    label: "Properties",
-    slug: "properties",
-    file: "properties.csv",
-    idField: "property_id",
-    requiredHeaders: [
-      "property_id",
-      "property_address",
-      "city",
-      "state",
-      "mls_id",
-      "primary_listing_url",
-      "listing_agent",
-      "photo_status",
-      "outreach_status",
-    ],
-    sensitiveFields: ["agent_email", "agent_phone"],
-  },
-  interactions: {
-    label: "Email Reviews",
-    slug: "interactions",
-    file: "interactions.csv",
-    idField: "interaction_id",
-    requiredHeaders: [
-      "interaction_id",
-      "agent_id",
-      "agent_name",
-      "date",
-      "property_address",
-      "draft_type",
-      "message_status",
-      "next_action",
-    ],
-    sensitiveFields: [],
-  },
-  mlsBacklog: {
-    label: "MLS Backlog",
-    slug: "mls-backlog",
-    file: "mls-backlog.csv",
-    idField: "mls_number",
-    requiredHeaders: [
-      "backlog_row",
-      "mls_number",
-      "address",
-      "city",
-      "state",
-      "postal_code",
-      "list_price",
-      "days_on_market",
-      "listing_agent",
-      "agency_name",
-      "photo_url",
-      "processing_status",
-      "customer_batch_status",
-      "status_note",
-      "source_file",
-    ],
-    sensitiveFields: [],
-  },
-};
+const DATASETS = require("./datasets");
+const { createSnapshotStore } = require("./snapshot-store");
+const snapshotStore = process.env.SNAPSHOT_STORAGE_DIR ? createSnapshotStore({
+  directory: process.env.SNAPSHOT_STORAGE_DIR,
+  bootstrapDataDir: SOURCE_DATA_DIR,
+  bootstrapRunStateDir: SOURCE_RUN_STATE_DIR,
+  datasets: DATASETS,
+}) : null;
+const DATA_DIR = snapshotStore ? snapshotStore.current : SOURCE_DATA_DIR;
+const RUN_STATE_DIR = snapshotStore ? path.join(snapshotStore.current, "run-state") : SOURCE_RUN_STATE_DIR;
 
 function isAuthorized(req) {
   if (!DASHBOARD_PASSWORD && !IS_PRODUCTION) return true;
@@ -1177,6 +1108,16 @@ const campaignHandler = require('./campaigns').createHandler({
 });
 async function route(req, res) {
   const campaignUrl = new URL(req.url, 'http://localhost');
+  if (req.url.split('?')[0] === '/api/admin/snapshot') {
+    try {
+      const result = await require('./snapshot-store').handleUpload(req, snapshotStore, process.env.SNAPSHOT_PUBLISH_TOKEN || '');
+      sendJson(res, 200, result);
+    } catch (error) {
+      sendJson(res, error.statusCode || 500, {error: error.statusCode ? error.message : 'Snapshot persistence failed.'});
+    }
+    return;
+  }
+
   if (campaignUrl.pathname.startsWith('/api/campaign-worker/')) {
     try { await campaignHandler(req, res, campaignUrl, true); }
     catch (e) { sendJson(res, e.statusCode || 500, {error:e.message}); }
@@ -1297,6 +1238,7 @@ async function route(req, res) {
   }
 }
 
-http.createServer(route).listen(PORT, () => {
-  console.log(`Simply Dwell dashboard listening on ${PORT}`);
+const server = http.createServer(route);
+server.listen(PORT, () => {
+  console.log(`Simply Dwell dashboard listening on ${server.address().port}`);
 });

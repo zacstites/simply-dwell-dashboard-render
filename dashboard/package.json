@@ -6,8 +6,9 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js",
-    "sync:data": "node scripts/sync-data.js"
+    "check": "node --check server.js && node --check snapshot-store.js && node --check datasets.js",
+    "sync:data": "node scripts/sync-data.js",
+    "test:snapshots": "node --test tests/snapshot-store.test.cjs"
   },
   "dependencies": {
     "busboy": "^1.6.0",
