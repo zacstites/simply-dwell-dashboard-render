@@ -162,14 +162,11 @@ function renderEmailOperations() {
     : "Historical review activity · production-only reporting begins October 28, 2026 at 8:00 PM Eastern.";
   const metrics=telemetry.metrics;
   const available=Number.isFinite(metrics.interestedReplyRate);
-  setMetric("emailSent", metrics.sent);
   setMetric("emailConfirmedReplies", available ? metrics.confirmedReplies : null);
-  setMetric("emailReplyRateValue", available ? (metrics.interestedReplyRate*100).toFixed(2)+"%" : null);
   setMetric("emailInterestedReplies", metrics.interestedReplies);
   $("replyAuditStatus").textContent = metrics.replyAuditAt
     ? `Replies audited ${formatDate(metrics.replyAuditAt)} · ${numberFormat.format(metrics.replyCohortProspects)} contacted prospects · historical snapshot, not live reply tracking`
     : "Reply tracking unavailable; no verified audit for this cohort.";
-  renderReplyChart({available, replied:metrics.interestedProspects, noRecordedReply:available ? metrics.replyCohortProspects-metrics.interestedProspects : 0}, metrics.replyCohortProspects);
   const production = telemetry.mode === "production-only";
   $("emailBotPanel").hidden = !production;
   $("emailBotControls").hidden = !production;
@@ -179,7 +176,7 @@ function renderEmailOperations() {
     {botId:"campaigns",bot:"ZIP Campaign",sent:0},
     {botId:"unknown",bot:"Unknown",sent:0},
   ];
-  $("emailBotCounts").replaceChildren(...counts.map(row => {
+  $("emailBotCounts").replaceChildren(...counts.filter(row => row.botId !== "unknown").map(row => {
     const card = document.createElement("article");
     const label = document.createElement("span"); label.textContent = row.bot;
     const count = document.createElement("strong"); count.textContent = numberFormat.format(row.sent);
@@ -193,18 +190,6 @@ function renderEmailOperations() {
   renderTableRows("emailOperationRows", rows, [(row)=>formatDate(row.eventAt),(row)=>row.eventType === "failure" ? "Delivery follow-up" : row.eventType,(row)=>row.bot,(row)=>row.campaign,(row)=>row.segment,(row)=>row.propertyAddress,(row)=>row.agentName]);
 }
 
-function renderReplyChart(engagement, sent) {
-  const target = $("replyChart"); if (!target) return;
-  if (engagement.available === false) { target.textContent="Reply tracking unavailable"; return; }
-  const replied = Number(engagement?.replied || 0); const noRecordedReply = Math.max(0, Number(engagement?.noRecordedReply || 0));
-  const total = replied + noRecordedReply; const replyPercent = total ? (replied / total) * 100 : 0;
-  const chart = document.createElement("div"); chart.className = "reply-chart";
-  const ring = document.createElement("div"); ring.className = "reply-ring"; ring.style.setProperty("--reply-percent", replyPercent + "%");
-  ring.innerHTML = "<strong>" + (total ? replyPercent.toFixed(2) + "%" : "—") + "</strong><span>interested</span>";
-  const legend = document.createElement("div"); legend.className = "reply-legend";
-  legend.innerHTML = "<p><i class=\"reply-dot replied\"></i><span>Interested prospects</span><strong>" + numberFormat.format(replied) + "</strong></p><p><i class=\"reply-dot no-reply\"></i><span>No confirmed interest</span><strong>" + numberFormat.format(noRecordedReply) + "</strong></p><small>Based on " + numberFormat.format(sent || 0) + " audited prospects. Recipient opens are not tracked.</small>";
-  chart.replaceChildren(ring, legend); target.replaceChildren(chart);
-}
 
 function renderValidationStatus() {
   const validation = state.overview.validation;
@@ -215,7 +200,7 @@ function renderValidationStatus() {
     ...dataset,
   }));
   $("sourceStatus").textContent = validation.ok
-    ? (state.overview.source.mode === "production-only" ? "Verified direct-to-Realtor sends only. Historical tests and unsent research are excluded." : `Snapshots loaded from ${state.overview.source.dataDir}`)
+    ? (state.overview.source.mode === "production-only" ? "Verified deliveries only. Historical tests and unsent research are excluded." : `Snapshots loaded from ${state.overview.source.dataDir}`)
     : "One or more source snapshots are missing required headers";
 
   $("validationRows").replaceChildren(
@@ -244,14 +229,11 @@ function renderOverview() {
   setMetric("interactionCount", metrics.interactionCount);
   const replyRate = !Number.isFinite(metrics.interestedReplyRate) ? "—" : `${(metrics.interestedReplyRate * 100).toFixed(2)}%`;
   setMetric("replyRate", replyRate);
-  setMetric("overviewReplyRate", replyRate);
-  setMetric("overviewPositiveReplies", metrics.interestedReplies);
-  setMetric("overviewSentEmails", metrics.sentEmailCount);
-  $("agentDetail").textContent = (overview.source.mode === "production-only" ? "Recipients of verified production emails" : `${numberFormat.format(metrics.needsReviewAgents)} need review`);
-  $("reviewDetail").textContent = (overview.source.mode === "production-only" ? "Verified direct-to-Realtor sends" : `${numberFormat.format(metrics.internalReviewCount)} sent/internal review records`);
+  $("agentDetail").textContent = (overview.source.mode === "production-only" ? "Unique contacts" : `${numberFormat.format(metrics.needsReviewAgents)} need review`);
+  $("reviewDetail").textContent = (overview.source.mode === "production-only" ? "Verified deliveries" : `${numberFormat.format(metrics.internalReviewCount)} sent/internal review records`);
   $("replyRateDetail").textContent = !Number.isFinite(metrics.interestedReplyRate)
     ? "Rate unavailable: no recorded reply evidence"
-    : `${numberFormat.format(metrics.interestedProspects)} interested prospects / ${numberFormat.format(metrics.replyCohortProspects)} contacted · audited ${formatDate(metrics.replyAuditAt)}`;
+    : `${numberFormat.format(metrics.interestedProspects)} / ${numberFormat.format(metrics.replyCohortProspects)} contacted`;
   $("updatedAt").textContent = `Updated ${formatDate(overview.generatedAt)}`;
 
   renderBars("backlogProcessingBars", overview.distributions.backlogProcessingStatus);

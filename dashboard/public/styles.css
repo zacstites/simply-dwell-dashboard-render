@@ -702,3 +702,22 @@ button:disabled,
     width: 100%;
   }
 }
+
+/* Compact reporting: six core metrics, followed by three named source bots. */
+.compact-lead-metrics { grid-template-columns: repeat(6,minmax(0,1fr)); gap:10px; margin-bottom:10px; }
+.compact-lead-metrics article { min-height:0; padding:12px 14px; }
+.compact-lead-metrics span { font-size:.84rem; }
+.compact-lead-metrics strong { font-size:1.8rem; margin-top:8px; }
+.compact-lead-metrics small { font-size:.73rem; margin-top:6px; }
+#emailBotPanel { margin-bottom:10px; }
+#emailBotPanel .panel-head { padding:10px 14px 6px; }
+#emailBotPanel .panel-head span { display:none; }
+#emailBotCounts { grid-template-columns:repeat(3,minmax(0,1fr)); margin:0; gap:0; }
+#emailBotCounts article { min-height:0; padding:10px 14px; border:0; border-radius:0; box-shadow:none; background:transparent; display:flex; align-items:center; justify-content:space-between; gap:10px; }
+#emailBotCounts article + article { border-left:1px solid var(--line); }
+#emailBotCounts strong { margin:0; font-size:1.6rem; }
+.metric-notes { color:var(--muted); font-size:.78rem; margin:8px 0 12px; }
+.metric-notes summary { cursor:pointer; }
+.metric-notes p { margin:5px 0; }
+@media(max-width:1000px) { .compact-lead-metrics { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(max-width:540px) { .compact-lead-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } #emailBotCounts { grid-template-columns:1fr; } #emailBotCounts article + article { border-left:0; border-top:1px solid var(--line); } }

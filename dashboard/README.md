@@ -211,3 +211,5 @@ message bodies are included in the bundled audit. A future refresh requires a ne
 mailbox audit and classification, not an inferred zero or automatic interest guess.
 
 Owner update 2026-12-16: customer-facing rate cards and chart use Interested Reply Rate (distinct interested prospects / audited contacted prospects), displayed to two decimal places. All-response replyRate remains available separately in the API; declines and opt-outs do not enter interestedReplyRate.
+
+Compact layout (2026-12-16): six shared headline cards and three named-bot counts in two desktop rows. Duplicate send/rate cards and the reply chart are removed. Unknown attribution remains in API/audit totals and All bots event rows but has no card or filter. Reporting scope stays accessible in a disclosure; smaller screens wrap responsively.

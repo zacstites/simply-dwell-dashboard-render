@@ -14,15 +14,15 @@ const {journalEvent,buildProductionTelemetry}=require('../email-production');
  const telemetry=buildProductionTelemetry({events:fixtures},Date.parse('2026-10-29T14:00:00Z'));
  await page.route('**/api/email-operations',route=>route.fulfill({json:telemetry}));
  await page.evaluate(()=>refreshEmailOperations());
- assert.equal(await page.locator('#emailBotCounts article').count(),4);
+ assert.equal(await page.locator('#emailBotCounts article').count(),3);
  assert.equal(await page.locator('#emailOperationRows tr').count(),4);
- for(const [id,label] of [['cortona','Backlog / Cortona'],['lead-generation','Daily MLS Email'],['campaigns','ZIP Campaign'],['unknown','Unknown']]){
+ for(const [id,label] of [['cortona','Backlog / Cortona'],['lead-generation','Daily MLS Email'],['campaigns','ZIP Campaign']]){
   await page.selectOption('#emailBotFilter',id);
   assert.equal(await page.locator('#emailOperationRows tr').count(),1);
   assert.equal(await page.locator('#emailOperationRows tr td').nth(2).textContent(),label);
  }
  await page.route('**/api/email-operations',route=>route.fulfill({json:buildProductionTelemetry({events:[]},Date.parse('2026-10-29T14:00:00Z'))}));
  await page.evaluate(()=>refreshEmailOperations());assert.match(await page.locator('#emailBotResult').textContent(),/No verified production/);
- console.log(JSON.stringify({liveScope,hostedInteraction:'all three bots and Unknown filters passed; zero-state passed',fixtureScope:'browser response interception only; no hosted data writes or emails'}));
+ console.log(JSON.stringify({liveScope,hostedInteraction:'all three named bot filters passed; zero-state passed',fixtureScope:'browser response interception only; no hosted data writes or emails'}));
  }finally{await browser.close()}
 })().catch(e=>{console.error(e.message);process.exit(1)});
