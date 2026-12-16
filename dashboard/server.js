@@ -549,6 +549,8 @@ function buildOverview() {
       missingAgentCount,
       missingContactCount,
       replyRate: emailTelemetry.metrics.replyRate,
+      interestedReplyRate: emailTelemetry.metrics.interestedReplyRate,
+      interestedProspects: emailTelemetry.metrics.interestedProspects,
       confirmedReplies: emailTelemetry.metrics.confirmedReplies,
       interestedReplies: emailTelemetry.metrics.interestedReplies,
       repliedProspects: emailTelemetry.metrics.repliedProspects,

@@ -45,9 +45,9 @@
           <small id="reviewDetail">Internal activity log</small>
         </article>
         <article>
-          <span>Reply Rate</span>
+          <span>Interested Reply Rate</span>
           <strong id="replyRate">-</strong>
-          <small id="replyRateDetail">Verified human replies after outreach</small>
+          <small id="replyRateDetail">Interested prospects after outreach</small>
         </article>
       </section>
 
@@ -65,7 +65,7 @@
         <section class="panel reply-overview-panel">
           <div class="panel-head"><div><h2>Reply Performance</h2><span>All verified human replies; interested replies are tracked separately</span></div></div>
           <section class="metrics reply-overview-metrics">
-            <article><span>Reply Rate</span><strong id="overviewReplyRate">-</strong><small>Responding prospects ÷ contacted prospects</small></article>
+            <article><span>Interested Reply Rate</span><strong id="overviewReplyRate">-</strong><small>Interested prospects ÷ contacted prospects</small></article>
             <article><span>Interested Replies</span><strong id="overviewPositiveReplies">-</strong><small>Expressed interest · not confirmed bookings</small></article>
             <article><span>Recorded Deliveries</span><strong id="overviewSentEmails">-</strong><small>Verified production sends</small></article>
           </section>
@@ -74,10 +74,10 @@
 
       <section class="view" data-view="email-operations">
         <p id="emailScope">Email delivery evidence</p><p id="replyAuditStatus">Reply audit unavailable</p>
-        <section class="metrics"><article><span>Sent</span><strong id="emailSent">-</strong><small>Recorded delivery</small></article><article><span>Confirmed Replies</span><strong id="emailConfirmedReplies">-</strong><small>Verified human reply messages</small></article><article><span>Reply Rate</span><strong id="emailReplyRateValue">-</strong><small>Responding prospects ÷ contacted prospects</small></article><article><span>Interested Replies</span><strong id="emailInterestedReplies">-</strong><small>Expressed interest · not confirmed bookings</small></article></section>
+        <section class="metrics"><article><span>Sent</span><strong id="emailSent">-</strong><small>Recorded delivery</small></article><article><span>Confirmed Replies</span><strong id="emailConfirmedReplies">-</strong><small>Verified human reply messages</small></article><article><span>Interested Reply Rate</span><strong id="emailReplyRateValue">-</strong><small>Interested prospects ÷ contacted prospects</small></article><article><span>Interested Replies</span><strong id="emailInterestedReplies">-</strong><small>Expressed interest · not confirmed bookings</small></article></section>
         <section class="panel" id="emailBotPanel" hidden><div class="panel-head"><div><h2>Production emails by bot</h2><span>Verified deliveries only · missing journal attribution is Unknown</span></div></div><div id="emailBotCounts" class="metrics"></div></section>
         <div id="emailBotControls" hidden><label for="emailBotFilter">Originating bot</label> <select id="emailBotFilter"><option value="all">All bots</option><option value="cortona">Backlog / Cortona</option><option value="lead-generation">Daily MLS Email</option><option value="campaigns">ZIP Campaign</option><option value="unknown">Unknown</option></select><p id="emailBotResult" role="status"></p></div>
-        <section class="panel reply-panel"><div class="panel-head"><div><h2>Reply activity</h2><span>Customer replies recorded after email delivery</span></div></div><div id="replyChart"></div></section>
+        <section class="panel reply-panel"><div class="panel-head"><div><h2>Interested reply activity</h2><span>Prospects expressing interest after outreach</span></div></div><div id="replyChart"></div></section>
         <section class="panel"><div class="panel-head"><div><h2>Send, queue, delivery follow-up and reply activity</h2><span>Bot labels are derived from the recorded workflow</span></div></div><div class="table-wrap"><table><thead><tr><th>When</th><th>Event</th><th>Originating bot</th><th>Campaign</th><th>Segment</th><th>Property</th><th>Agent</th></tr></thead><tbody id="emailOperationRows"></tbody></table></div></section>
       </section>
 

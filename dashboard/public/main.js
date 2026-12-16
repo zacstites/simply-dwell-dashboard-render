@@ -161,15 +161,15 @@ function renderEmailOperations() {
     ? "Production only · verified direct-to-listing-agent emails since October 28, 2026 at 8:00 PM Eastern. Historical review/test activity is excluded."
     : "Historical review activity · production-only reporting begins October 28, 2026 at 8:00 PM Eastern.";
   const metrics=telemetry.metrics;
-  const available=Number.isFinite(metrics.replyRate);
+  const available=Number.isFinite(metrics.interestedReplyRate);
   setMetric("emailSent", metrics.sent);
   setMetric("emailConfirmedReplies", available ? metrics.confirmedReplies : null);
-  setMetric("emailReplyRateValue", available ? (metrics.replyRate*100).toFixed(1)+"%" : null);
+  setMetric("emailReplyRateValue", available ? (metrics.interestedReplyRate*100).toFixed(2)+"%" : null);
   setMetric("emailInterestedReplies", metrics.interestedReplies);
   $("replyAuditStatus").textContent = metrics.replyAuditAt
     ? `Replies audited ${formatDate(metrics.replyAuditAt)} · ${numberFormat.format(metrics.replyCohortProspects)} contacted prospects · historical snapshot, not live reply tracking`
     : "Reply tracking unavailable; no verified audit for this cohort.";
-  renderReplyChart(telemetry.engagement, metrics.replyCohortProspects);
+  renderReplyChart({available, replied:metrics.interestedProspects, noRecordedReply:available ? metrics.replyCohortProspects-metrics.interestedProspects : 0}, metrics.replyCohortProspects);
   const production = telemetry.mode === "production-only";
   $("emailBotPanel").hidden = !production;
   $("emailBotControls").hidden = !production;
@@ -200,9 +200,9 @@ function renderReplyChart(engagement, sent) {
   const total = replied + noRecordedReply; const replyPercent = total ? (replied / total) * 100 : 0;
   const chart = document.createElement("div"); chart.className = "reply-chart";
   const ring = document.createElement("div"); ring.className = "reply-ring"; ring.style.setProperty("--reply-percent", replyPercent + "%");
-  ring.innerHTML = "<strong>" + (total ? replyPercent.toFixed(1) + "%" : "—") + "</strong><span>replied</span>";
+  ring.innerHTML = "<strong>" + (total ? replyPercent.toFixed(2) + "%" : "—") + "</strong><span>interested</span>";
   const legend = document.createElement("div"); legend.className = "reply-legend";
-  legend.innerHTML = "<p><i class=\"reply-dot replied\"></i><span>Recorded reply</span><strong>" + numberFormat.format(replied) + "</strong></p><p><i class=\"reply-dot no-reply\"></i><span>No recorded reply</span><strong>" + numberFormat.format(noRecordedReply) + "</strong></p><small>Based on " + numberFormat.format(sent || 0) + " audited prospects. Recipient opens are not tracked.</small>";
+  legend.innerHTML = "<p><i class=\"reply-dot replied\"></i><span>Interested prospects</span><strong>" + numberFormat.format(replied) + "</strong></p><p><i class=\"reply-dot no-reply\"></i><span>No confirmed interest</span><strong>" + numberFormat.format(noRecordedReply) + "</strong></p><small>Based on " + numberFormat.format(sent || 0) + " audited prospects. Recipient opens are not tracked.</small>";
   chart.replaceChildren(ring, legend); target.replaceChildren(chart);
 }
 
@@ -242,16 +242,16 @@ function renderOverview() {
   setMetric("agentCount", metrics.agentCount);
   setMetric("propertyCount", metrics.propertyCount);
   setMetric("interactionCount", metrics.interactionCount);
-  const replyRate = !Number.isFinite(metrics.replyRate) ? "—" : `${(metrics.replyRate * 100).toFixed(1)}%`;
+  const replyRate = !Number.isFinite(metrics.interestedReplyRate) ? "—" : `${(metrics.interestedReplyRate * 100).toFixed(2)}%`;
   setMetric("replyRate", replyRate);
   setMetric("overviewReplyRate", replyRate);
   setMetric("overviewPositiveReplies", metrics.interestedReplies);
   setMetric("overviewSentEmails", metrics.sentEmailCount);
   $("agentDetail").textContent = (overview.source.mode === "production-only" ? "Recipients of verified production emails" : `${numberFormat.format(metrics.needsReviewAgents)} need review`);
   $("reviewDetail").textContent = (overview.source.mode === "production-only" ? "Verified direct-to-Realtor sends" : `${numberFormat.format(metrics.internalReviewCount)} sent/internal review records`);
-  $("replyRateDetail").textContent = !Number.isFinite(metrics.replyRate)
+  $("replyRateDetail").textContent = !Number.isFinite(metrics.interestedReplyRate)
     ? "Rate unavailable: no recorded reply evidence"
-    : `${numberFormat.format(metrics.repliedProspects)} responding prospects / ${numberFormat.format(metrics.replyCohortProspects)} contacted · audited ${formatDate(metrics.replyAuditAt)}`;
+    : `${numberFormat.format(metrics.interestedProspects)} interested prospects / ${numberFormat.format(metrics.replyCohortProspects)} contacted · audited ${formatDate(metrics.replyAuditAt)}`;
   $("updatedAt").textContent = `Updated ${formatDate(overview.generatedAt)}`;
 
   renderBars("backlogProcessingBars", overview.distributions.backlogProcessingStatus);

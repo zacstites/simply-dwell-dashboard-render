@@ -209,3 +209,5 @@ Later sends do not change the historical denominator. Private message evidence
 remains in the Director workspace `reports/reply-audit-20261216/`; no contacts or
 message bodies are included in the bundled audit. A future refresh requires a new
 mailbox audit and classification, not an inferred zero or automatic interest guess.
+
+Owner update 2026-12-16: customer-facing rate cards and chart use Interested Reply Rate (distinct interested prospects / audited contacted prospects), displayed to two decimal places. All-response replyRate remains available separately in the API; declines and opt-outs do not enter interestedReplyRate.
