@@ -197,3 +197,15 @@ The current plus two previous generations are retained; older UUID generation di
 Validation: `npm ci`, `npm run check`, `npm run test:snapshots`. HTTP tests use synthetic temporary data only, cover separate auth, full-byte/hash/row verification, malformed input/path/digest rejection with current preservation, chunked body limits, restart persistence, bootstrap and retention. A large synthetic snapshot and injected disk-full test cover actual persistence. If your environment forces an HTTP proxy for Node, set `NO_PROXY=127.0.0.1,localhost` for local HTTP tests.
 
 Independent publisher verification requests `/api/snapshot-hashes?includeRunState=true` to include every auxiliary run-state JSON in addition to the default five files. Default response shape is preserved. Local publisher state journals pending uploads before POST and reconciles an ambiguous result by hosted hashes before another upload. Previously published history identifiers are retained and unexpected disappearance blocks publication for investigation, without altering source data.
+
+## Historical reply cards (2026-12-16)
+Email Operations shows Sent, Confirmed Replies (human messages), Reply Rate
+(distinct responding prospects / distinct contacted prospects), and Interested
+Replies. The overview uses the same rate and distinguishes interest from bookings.
+`reply-audit.json` is an aggregate-only, dated historical audit, not a live mailbox
+collector. Its sorted-message-ID SHA-256 and distinct-recipient count must match
+the verified production cohort through its cutoff; mismatches show unavailable.
+Later sends do not change the historical denominator. Private message evidence
+remains in the Director workspace `reports/reply-audit-20261216/`; no contacts or
+message bodies are included in the bundled audit. A future refresh requires a new
+mailbox audit and classification, not an inferred zero or automatic interest guess.

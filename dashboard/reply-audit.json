@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "checkedAt": "2026-12-16T15:13:02.749494+00:00",
+  "cohortThrough": "2026-12-16T15:10:53.457Z",
+  "sentCount": 823,
+  "contactedProspects": 657,
+  "confirmedReplies": 10,
+  "repliedProspects": 10,
+  "interestedReplies": 1,
+  "interestedProspects": 1,
+  "cohortSha256": "bfc06a25ddb2803b0394133d02c232a5621c6e26bcbc59837e1426f9a9dfa38b",
+  "source": "Read-only historical mailbox audit; all 823 production sends matched",
+  "coverage": "Available support mailbox history including Deleted Items; excludes permanently deleted mail and other mailboxes",
+  "refresh": "Historical audit snapshot; not automatic reply tracking"
+}

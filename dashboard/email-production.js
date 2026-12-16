@@ -42,12 +42,27 @@ function verifiedEvents(snapshot, now = Date.now()) {
   seen.add(event.messageId);return true;
  });
 }
-function buildProductionTelemetry(snapshot, now = Date.now()) {
- const events=verifiedEvents(snapshot,now).map(event=>({...event,...botAttribution({sourceBot:event.botProvenance?.source === "transport-journal" ? event.botProvenance.sourceBot : ""})})).sort((a,b)=>b.eventAt.localeCompare(a.eventAt));
- return {generatedAt:new Date(now).toISOString(),mode:"production-only",policy,
-  coverage:{sends:snapshot ? "verified-journal-snapshot" : "unavailable",replies:"unavailable",opens:"unavailable",notes:["Only verified direct-to-listing-agent production deliveries are shown. Historical tests and uncertain sends remain private; no resend is authorized by this view.","Replies and recipient opens require independent evidence."]},
-  metrics:{sent:events.length,queued:0,failures:0,confirmedReplies:0,replyRate:null,medianTimeToReplyHours:null,opens:0},
-  byBot:Object.entries(BOT_LABELS).map(([botId,bot])=>({botId,bot,sent:events.filter(event=>event.botId===botId).length})),
-  engagement:{replied:0,noRecordedReply:events.length},events:events.slice(0,200)};
+function auditedReplies(events, now, audit) {
+ if (!audit || Date.parse(audit.checkedAt) > now || !Number.isFinite(Date.parse(audit.checkedAt)) ||
+     !Number.isFinite(Date.parse(audit.cohortThrough))) return null;
+ const cohort=events.filter(e=>Date.parse(e.sentAt)<=Date.parse(audit.cohortThrough));
+ const digest=require('node:crypto').createHash('sha256').update(cohort.map(e=>e.messageId).sort().join('\n')).digest('hex');
+ const contacts=new Set(cohort.flatMap(e=>e.to));
+ const fields=['sentCount','contactedProspects','confirmedReplies','repliedProspects','interestedReplies','interestedProspects'];
+ if(fields.some(k=>!Number.isSafeInteger(audit[k]) || audit[k]<0) ||
+    digest!==audit.cohortSha256 || cohort.length!==audit.sentCount || contacts.size!==audit.contactedProspects ||
+    audit.contactedProspects===0 || audit.repliedProspects>audit.contactedProspects ||
+    audit.confirmedReplies<audit.repliedProspects || audit.interestedReplies>audit.confirmedReplies ||
+    audit.interestedProspects>audit.repliedProspects || audit.interestedProspects>audit.interestedReplies) return null;
+ return {...audit,replyRate:audit.repliedProspects/audit.contactedProspects};
 }
-module.exports={BOT_LABELS,botAttribution,policy,journalEvent,verifiedEvents,buildProductionTelemetry};
+function buildProductionTelemetry(snapshot, now = Date.now(), audit = require('./reply-audit.json')) {
+ const events=verifiedEvents(snapshot,now).map(event=>({...event,...botAttribution({sourceBot:event.botProvenance?.source === "transport-journal" ? event.botProvenance.sourceBot : ""})})).sort((a,b)=>b.eventAt.localeCompare(a.eventAt));
+ const replies=auditedReplies(events,now,audit);
+ return {generatedAt:new Date(now).toISOString(),mode:"production-only",policy,replyAudit:replies,
+  coverage:{sends:snapshot ? "verified-journal-snapshot" : "unavailable",replies:replies ? "historical-mailbox-audit" : "unavailable",opens:"unavailable",notes:["Only verified direct-to-listing-agent production deliveries are shown. Historical tests and uncertain sends remain private; no resend is authorized by this view.",replies ? "Reply metrics are a dated historical audit, not live tracking. Recipient opens are unavailable." : "Replies and recipient opens require independent evidence."]},
+  metrics:{sent:events.length,queued:0,failures:0,confirmedReplies:replies?.confirmedReplies ?? 0,interestedReplies:replies?.interestedReplies ?? null,interestedProspects:replies?.interestedProspects ?? null,repliedProspects:replies?.repliedProspects ?? null,replyCohortProspects:replies?.contactedProspects ?? null,replyAuditAt:replies?.checkedAt ?? null,replyRate:replies?.replyRate ?? null,medianTimeToReplyHours:null,opens:0},
+  byBot:Object.entries(BOT_LABELS).map(([botId,bot])=>({botId,bot,sent:events.filter(event=>event.botId===botId).length})),
+  engagement:{replied:replies?.repliedProspects ?? 0,noRecordedReply:replies ? replies.contactedProspects-replies.repliedProspects : 0,unit:"prospects",available:!!replies},events:events.slice(0,200)};
+}
+module.exports={BOT_LABELS,botAttribution,policy,journalEvent,verifiedEvents,auditedReplies,buildProductionTelemetry};

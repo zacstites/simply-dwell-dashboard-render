@@ -47,7 +47,7 @@
         <article>
           <span>Reply Rate</span>
           <strong id="replyRate">-</strong>
-          <small id="replyRateDetail">Positive replies after delivery</small>
+          <small id="replyRateDetail">Verified human replies after outreach</small>
         </article>
       </section>
 
@@ -63,18 +63,18 @@
         </section>
 
         <section class="panel reply-overview-panel">
-          <div class="panel-head"><div><h2>Reply Performance</h2><span>Substantive replies only; opt-outs and explicit declines are excluded</span></div></div>
+          <div class="panel-head"><div><h2>Reply Performance</h2><span>All verified human replies; interested replies are tracked separately</span></div></div>
           <section class="metrics reply-overview-metrics">
-            <article><span>Reply Rate</span><strong id="overviewReplyRate">-</strong><small>Positive replies ÷ recorded deliveries</small></article>
-            <article><span>Positive Replies</span><strong id="overviewPositiveReplies">-</strong><small>Recorded substantive responses</small></article>
-            <article><span>Recorded Deliveries</span><strong id="overviewSentEmails">-</strong><small>Reply-rate denominator</small></article>
+            <article><span>Reply Rate</span><strong id="overviewReplyRate">-</strong><small>Responding prospects ÷ contacted prospects</small></article>
+            <article><span>Interested Replies</span><strong id="overviewPositiveReplies">-</strong><small>Expressed interest · not confirmed bookings</small></article>
+            <article><span>Recorded Deliveries</span><strong id="overviewSentEmails">-</strong><small>Verified production sends</small></article>
           </section>
         </section>
       </section>
 
       <section class="view" data-view="email-operations">
-        <p id="emailScope">Email delivery evidence</p>
-        <section class="metrics"><article><span>Sent</span><strong id="emailSent">-</strong><small>Recorded delivery</small></article><article><span>Queued</span><strong id="emailQueued">-</strong><small>Awaiting guarded release</small></article><article><span>Delivery follow-up</span><strong id="emailFailures">-</strong><small>Items that need review or attention</small></article><article><span>Confirmed replies</span><strong id="emailReplies">-</strong><small id="emailReplyRate">Rate unavailable</small></article></section>
+        <p id="emailScope">Email delivery evidence</p><p id="replyAuditStatus">Reply audit unavailable</p>
+        <section class="metrics"><article><span>Sent</span><strong id="emailSent">-</strong><small>Recorded delivery</small></article><article><span>Confirmed Replies</span><strong id="emailConfirmedReplies">-</strong><small>Verified human reply messages</small></article><article><span>Reply Rate</span><strong id="emailReplyRateValue">-</strong><small>Responding prospects ÷ contacted prospects</small></article><article><span>Interested Replies</span><strong id="emailInterestedReplies">-</strong><small>Expressed interest · not confirmed bookings</small></article></section>
         <section class="panel" id="emailBotPanel" hidden><div class="panel-head"><div><h2>Production emails by bot</h2><span>Verified deliveries only · missing journal attribution is Unknown</span></div></div><div id="emailBotCounts" class="metrics"></div></section>
         <div id="emailBotControls" hidden><label for="emailBotFilter">Originating bot</label> <select id="emailBotFilter"><option value="all">All bots</option><option value="cortona">Backlog / Cortona</option><option value="lead-generation">Daily MLS Email</option><option value="campaigns">ZIP Campaign</option><option value="unknown">Unknown</option></select><p id="emailBotResult" role="status"></p></div>
         <section class="panel reply-panel"><div class="panel-head"><div><h2>Reply activity</h2><span>Customer replies recorded after email delivery</span></div></div><div id="replyChart"></div></section>
