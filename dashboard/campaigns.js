@@ -3,6 +3,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const crypto=require('node:crypto');
 const policy=require('./campaign-policy');
+const {exportCampaigns}=require('./campaign-export');
 const fail=(message,statusCode=400)=>{throw Object.assign(new Error(message),{statusCode});};
 function filters(body){
  const zip=String(body.zip||''); if(!/^\d{5}$/.test(zip))fail('Enter a five-digit ZIP code.');
@@ -45,6 +46,10 @@ function createHandler({dir,token,sendJson}){const store=createStore(dir);return
  if(worker&&!tokenValid(req,token)){sendJson(res,401,{error:'Worker authentication required.'});return;}
  if(req.method==='POST'&&!worker){const origin=req.headers.origin;if(req.headers['sec-fetch-site']==='cross-site'||origin&&new URL(origin).host!==req.headers.host)fail('Cross-site request denied.',403);}
  const p=url.pathname;
+ if(worker&&req.method==='GET'&&p==='/api/campaign-worker/export'){
+  if(url.search)fail('Campaign export does not accept filters or pagination.');
+  return sendJson(res,200,exportCampaigns(dir));
+ }
  if(worker){if(req.method==='GET'&&p==='/api/campaign-worker/next')return sendJson(res,200,{campaign:publicCampaign(store.next())});if(req.method==='POST'&&p==='/api/campaign-worker/claim'){const b=await body(req);return sendJson(res,200,store.claim(b.id));}const m=p.match(/^\/api\/campaign-worker\/([a-f0-9-]{36})(\/update)?$/);if(m){if(req.method==='GET'&&!m[2])return sendJson(res,200,publicCampaign(store.read(m[1])));if(req.method==='POST'&&m[2])return sendJson(res,200,store.update(m[1],await body(req)));}}
  else {if(p==='/api/campaigns'){if(req.method==='GET')return sendJson(res,200,{campaigns:store.list().map(customerCampaign)});if(req.method==='POST')return sendJson(res,201,customerCampaign(store.create(await body(req))));}const m=p.match(/^\/api\/campaigns\/([a-f0-9-]{36})(\/(?:cancel|retry))?$/);if(m){if(req.method==='GET'&&!m[2])return sendJson(res,200,customerCampaign(store.read(m[1])));if(req.method==='POST'&&m[2]){await body(req);return sendJson(res,200,customerCampaign(m[2]==='/retry'?store.retry(m[1]):store.cancel(m[1])));}}}
  sendJson(res,404,{error:'Campaign endpoint not found.'});};}
